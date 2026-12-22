@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather MCP</title>
+<style>
+*{box-sizing:border-box}body{background:#e7f1ff;color:#162e39;font:17px/1.5 system-ui;margin:auto;max-width:810px;padding:7vh 5vw}
+main{background:white;border-radius:24px;padding:clamp(20px,4vw,45px);box-shadow:0 12px 40px #193a4910}
+h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.045em;line-height:1.08;margin:25px 0 10px}
+header,a{color:#155ea9}header{font-weight:bold;letter-spacing:.12em;text-transform:uppercase;font-size:14px}
+form,nav,#choices{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:20px 0}
+input,button,select{font:inherit;padding:12px;border-radius:12px;color:inherit;border:1px solid #81949e;background:white}
+#q{width:100%;min-width:0}button{cursor:pointer}form button{background:#155ea9;color:white;border:0;padding-inline:24px}
+nav button,#choices button{font-size:15px;padding:8px 12px}#answer{white-space:pre-line;font-size:19px;overflow-wrap:anywhere}
+#answer:not(:empty){border-top:2px solid #e7f1ff;padding-top:22px}#refs a{display:block;overflow-wrap:anywhere}footer{margin-top:20px;font-size:14px}
+</style>
+<main><header>Weather MCP</header><h1>How’s the weather?</h1><p>Current conditions from <a href="https://open-meteo.com/">Open-Meteo</a> · City, region, country</p>
+<form><label for="q">Enter a city</label>
+<input required maxlength="160" id="q" placeholder="Ahmedabad, Gujarat, India">
+<select aria-label="Units" id="units"><option value="metric">°C · km/h</option><option value="imperial">°F · mph</option></select><button>Check weather</button></form>
+<nav aria-label="Examples"></nav><div id="answer" role="status"></div><div id="choices"></div><div id="refs"></div>
+</main><footer><a href="/docs">API documentation</a></footer>
+<script>
+const form=document.querySelector('form'), q=document.querySelector('#q'), answer=document.querySelector('#answer'),
+refs=document.querySelector('#refs'), choices=document.querySelector('#choices');
+function add(parent,label){
+ const b=document.createElement('button'); b.textContent=label;
+ b.onclick=()=>{q.value=label; form.requestSubmit()}; parent.append(b);
+}
+for(const s of ['Ahmedabad, Gujarat, India', 'Diu, India', 'London, United Kingdom']) add(document.querySelector('nav'),s);
+let active;
+form.onsubmit=async e=>{
+ e.preventDefault(); active?.abort();
+ const controller=active=new AbortController();
+ answer.textContent='Looking up…'; refs.replaceChildren(); choices.replaceChildren();
+ const body={query:q.value.trim()};
+ for(const el of form.querySelectorAll('select,input[type=checkbox]')) body[el.id]=el.type==='checkbox'?el.checked:el.value;
+ try{
+ const response=await fetch('/query',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
+ const data=await response.json();
+ if(controller!==active)return;
+ answer.textContent=[data.answer||data.error||'Check your question and try again.', data.found!==undefined?data.source:'',data.research?.summary||data.research?.error].filter(Boolean).join('\n\n');
+ for(const s of data.choices||[]) add(choices,s);
+ for(const url of data.references||[]){const a=document.createElement('a');a.href=url;a.textContent='Wikipedia · '+url.split('/').pop().replaceAll('_',' ');refs.append(a)}
+ }catch(err){if(controller===active)answer.textContent='Connection failed. Please try again.'}
+};
+</script></html>

@@ -1,0 +1,11 @@
+*
+!*.py
+!*.html
+!requirements.txt
+!adk_agent/
+!adk_agent/**/*.py
+!zoo_guide/
+!zoo_guide/*.py
+!zoo_guide/*.json
+**/__pycache__/
+**/.env*

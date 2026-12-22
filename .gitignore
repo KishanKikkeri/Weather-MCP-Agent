@@ -1,12 +1,17 @@
-# Dependency directories
-node_modules/
 .venv/
+venv/
 .env
-
-# Build outputs
-dist/
-build/
-
-# OS files
+.env.*
+!.env.example
+*.pem
+*credentials*.json
+*service-account*.json
+__pycache__/
+*.py[cod]
+.coverage
+.pytest_cache/
 .DS_Store
 Thumbs.db
+dist/
+build/
+node_modules/

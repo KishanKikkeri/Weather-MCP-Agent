@@ -1,0 +1,4 @@
+fastapi==0.141.1
+uvicorn==0.52.1
+httpx[socks]==0.28.1
+mcp==1.29.0
