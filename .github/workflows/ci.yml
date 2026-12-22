@@ -15,7 +15,14 @@ jobs:
       - run: python -m unittest discover -v
       - run: docker build -t guide .
       - run: |
-          docker run -d -p 127.0.0.1:8080:8080 guide
-          curl -fsS --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:8080/health
+          docker run --name app -d -p 127.0.0.1:8080:8080 guide
+          curl -fsS --retry 12 --retry-all-errors --max-time 3 --retry-delay 1 http://127.0.0.1:8080/health
+      - if: failure()
+        run: docker logs app
       - run: python -m pip install -r requirements-adk.txt
       - run: python -c "from adk_agent.weather_app.agent import root_agent"
+      - name: Check live Open-Meteo integration
+        if: github.event_name == 'push'
+        continue-on-error: true
+        run: |
+          curl -fsS --max-time 25 -H 'Content-Type: application/json' -d '{"query":"Ahmedabad, Gujarat, India"}' http://127.0.0.1:8080/query | python -c 'import json,sys; data=json.load(sys.stdin); assert "temperature" in data; print(data["answer"])'
